@@ -140,9 +140,19 @@ if [[ "$TARGET" == "all" ]]; then
     rpmbuild --define "_topdir $RPMBUILD_DIR" --define "dist .el10" -ba "$RPMBUILD_DIR/SPECS/antigravity-ide.spec"
     echo "--> Building Fedora 44 RPM..."
     rpmbuild --define "_topdir $RPMBUILD_DIR" --define "dist .fc44" -ba "$RPMBUILD_DIR/SPECS/antigravity-ide.spec"
+    echo "--> Building Fedora 45 RPM..."
+    rpmbuild --define "_topdir $RPMBUILD_DIR" --define "dist .fc45" -ba "$RPMBUILD_DIR/SPECS/antigravity-ide.spec"
 elif [[ "$TARGET" == "fedora" ]]; then
     echo "--> Building Fedora 44 RPM..."
     rpmbuild --define "_topdir $RPMBUILD_DIR" --define "dist .fc44" -ba "$RPMBUILD_DIR/SPECS/antigravity-ide.spec"
+    echo "--> Building Fedora 45 RPM..."
+    rpmbuild --define "_topdir $RPMBUILD_DIR" --define "dist .fc45" -ba "$RPMBUILD_DIR/SPECS/antigravity-ide.spec"
+elif [[ "$TARGET" == "fedora44" || "$TARGET" == "fedora-44" ]]; then
+    echo "--> Building Fedora 44 RPM..."
+    rpmbuild --define "_topdir $RPMBUILD_DIR" --define "dist .fc44" -ba "$RPMBUILD_DIR/SPECS/antigravity-ide.spec"
+elif [[ "$TARGET" == "fedora45" || "$TARGET" == "fedora-45" ]]; then
+    echo "--> Building Fedora 45 RPM..."
+    rpmbuild --define "_topdir $RPMBUILD_DIR" --define "dist .fc45" -ba "$RPMBUILD_DIR/SPECS/antigravity-ide.spec"
 else
     echo "--> Building Enterprise Linux 10 RPM ($TARGET)..."
     rpmbuild --define "_topdir $RPMBUILD_DIR" --define "dist .el10" -ba "$RPMBUILD_DIR/SPECS/antigravity-ide.spec"
@@ -176,15 +186,22 @@ if [ -f /etc/os-release ]; then
 fi
 
 mkdir -p "$PROJECT_ROOT/build-linux/Output/fedora/44"
+mkdir -p "$PROJECT_ROOT/build-linux/Output/fedora/45"
 mkdir -p "$PROJECT_ROOT/build-linux/Output/almalinux/10"
 mkdir -p "$PROJECT_ROOT/build-linux/Output/rocky/10"
 
 if [[ "$TARGET" == "all" ]]; then
     cp -f "$RPMBUILD_DIR"/RPMS/*/*fc44*.rpm "$PROJECT_ROOT/build-linux/Output/fedora/44/" 2>/dev/null || true
+    cp -f "$RPMBUILD_DIR"/RPMS/*/*fc45*.rpm "$PROJECT_ROOT/build-linux/Output/fedora/45/" 2>/dev/null || true
     cp -f "$RPMBUILD_DIR"/RPMS/*/*el10*.rpm "$PROJECT_ROOT/build-linux/Output/almalinux/10/" 2>/dev/null || true
     cp -f "$RPMBUILD_DIR"/RPMS/*/*el10*.rpm "$PROJECT_ROOT/build-linux/Output/rocky/10/" 2>/dev/null || true
 elif [[ "$TARGET" == "fedora" ]]; then
     cp -f "$RPMBUILD_DIR"/RPMS/*/*fc44*.rpm "$PROJECT_ROOT/build-linux/Output/fedora/44/" 2>/dev/null || true
+    cp -f "$RPMBUILD_DIR"/RPMS/*/*fc45*.rpm "$PROJECT_ROOT/build-linux/Output/fedora/45/" 2>/dev/null || true
+elif [[ "$TARGET" == "fedora44" || "$TARGET" == "fedora-44" ]]; then
+    cp -f "$RPMBUILD_DIR"/RPMS/*/*fc44*.rpm "$PROJECT_ROOT/build-linux/Output/fedora/44/" 2>/dev/null || true
+elif [[ "$TARGET" == "fedora45" || "$TARGET" == "fedora-45" ]]; then
+    cp -f "$RPMBUILD_DIR"/RPMS/*/*fc45*.rpm "$PROJECT_ROOT/build-linux/Output/fedora/45/" 2>/dev/null || true
 elif [[ "$TARGET" == "almalinux" ]]; then
     cp -f "$RPMBUILD_DIR"/RPMS/*/*el10*.rpm "$PROJECT_ROOT/build-linux/Output/almalinux/10/" 2>/dev/null || true
 else

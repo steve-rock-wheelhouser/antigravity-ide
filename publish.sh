@@ -21,12 +21,12 @@ while [[ $# -gt 0 ]]; do
             shift
             ;;
         --help|-h)
-            echo "Usage: $(basename "$0") [--target rocky|almalinux|fedora|all]"
+            echo "Usage: $(basename "$0") [--target rocky|almalinux|fedora|fedora44|fedora45|all]"
             exit 0
             ;;
         *)
             echo "Unknown argument: $1"
-            echo "Usage: $(basename "$0") [--target rocky|almalinux|fedora|all]"
+            echo "Usage: $(basename "$0") [--target rocky|almalinux|fedora|fedora44|fedora45|all]"
             exit 1
             ;;
     esac
@@ -77,8 +77,9 @@ deploy_package() {
     done
 }
 
-LATEST_EL_RPM=$(ls -t "$SCRIPT_DIR"/antigravity-ide-*el*.rpm 2>/dev/null | head -n 1)
-LATEST_FC_RPM=$(ls -t "$SCRIPT_DIR"/antigravity-ide-*fc*.rpm 2>/dev/null | head -n 1)
+LATEST_EL_RPM=$(ls -t "$SCRIPT_DIR"/antigravity-ide-*el10*.rpm 2>/dev/null | head -n 1 || true)
+LATEST_FC44_RPM=$(ls -t "$SCRIPT_DIR"/antigravity-ide-*fc44*.rpm 2>/dev/null | head -n 1 || true)
+LATEST_FC45_RPM=$(ls -t "$SCRIPT_DIR"/antigravity-ide-*fc45*.rpm 2>/dev/null | head -n 1 || true)
 
 if [[ "$TARGET" == "all" ]]; then
     echo "Publishing Antigravity IDE across all supported distributions..."
@@ -90,18 +91,46 @@ if [[ "$TARGET" == "all" ]]; then
         echo "Warning: No Enterprise Linux 10 RPM found in $SCRIPT_DIR."
     fi
 
-    if [ -n "$LATEST_FC_RPM" ] && [ -f "$LATEST_FC_RPM" ]; then
-        echo "Found Fedora RPM: $(basename "$LATEST_FC_RPM")"
-        deploy_package "$LATEST_FC_RPM" "fedora" "44"
+    if [ -n "$LATEST_FC44_RPM" ] && [ -f "$LATEST_FC44_RPM" ]; then
+        echo "Found Fedora 44 RPM: $(basename "$LATEST_FC44_RPM")"
+        deploy_package "$LATEST_FC44_RPM" "fedora" "44"
     else
-        echo "Warning: No Fedora RPM found in $SCRIPT_DIR."
+        echo "Warning: No Fedora 44 RPM found in $SCRIPT_DIR."
+    fi
+
+    if [ -n "$LATEST_FC45_RPM" ] && [ -f "$LATEST_FC45_RPM" ]; then
+        echo "Found Fedora 45 RPM: $(basename "$LATEST_FC45_RPM")"
+        deploy_package "$LATEST_FC45_RPM" "fedora" "45"
+    else
+        echo "Warning: No Fedora 45 RPM found in $SCRIPT_DIR."
     fi
 elif [[ "$TARGET" == "fedora" ]]; then
-    if [ -z "$LATEST_FC_RPM" ]; then
+    if [ -z "$LATEST_FC44_RPM" ] && [ -z "$LATEST_FC45_RPM" ]; then
         echo "Error: No Fedora RPM found in $SCRIPT_DIR."
         exit 1
     fi
-    deploy_package "$LATEST_FC_RPM" "fedora" "44"
+    if [ -n "$LATEST_FC44_RPM" ] && [ -f "$LATEST_FC44_RPM" ]; then
+        deploy_package "$LATEST_FC44_RPM" "fedora" "44"
+    else
+        echo "Warning: No Fedora 44 RPM found in $SCRIPT_DIR."
+    fi
+    if [ -n "$LATEST_FC45_RPM" ] && [ -f "$LATEST_FC45_RPM" ]; then
+        deploy_package "$LATEST_FC45_RPM" "fedora" "45"
+    else
+        echo "Warning: No Fedora 45 RPM found in $SCRIPT_DIR."
+    fi
+elif [[ "$TARGET" == "fedora44" || "$TARGET" == "fedora-44" ]]; then
+    if [ -z "$LATEST_FC44_RPM" ]; then
+        echo "Error: No Fedora 44 RPM found in $SCRIPT_DIR."
+        exit 1
+    fi
+    deploy_package "$LATEST_FC44_RPM" "fedora" "44"
+elif [[ "$TARGET" == "fedora45" || "$TARGET" == "fedora-45" ]]; then
+    if [ -z "$LATEST_FC45_RPM" ]; then
+        echo "Error: No Fedora 45 RPM found in $SCRIPT_DIR."
+        exit 1
+    fi
+    deploy_package "$LATEST_FC45_RPM" "fedora" "45"
 elif [[ "$TARGET" == "almalinux" ]]; then
     if [ -z "$LATEST_EL_RPM" ]; then
         echo "Error: No Enterprise Linux RPM found in $SCRIPT_DIR."
