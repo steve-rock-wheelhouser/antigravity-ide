@@ -7,7 +7,7 @@
 # ==============================================================================
 set -e
 
-WRAPPER_VERSION="1.1.0"
+WRAPPER_VERSION="1.1.1"
 
 # Remote payload endpoints
 GOOGLE_DOWNLOAD_PORTAL="https://antigravity.google/download"
@@ -72,6 +72,8 @@ Launcher Management Commands:
   --check-update              Check installed core version against latest available payload.
   --wrapper-version           Display the Wheelhouser Linux launcher wrapper version.
   --help-launcher             Display this launcher wrapper help menu.
+  --no-kill                   Skip killing stale Antigravity processes before launching.
+                              (--new-window also preserves existing windows.)
 
 Editor Launch Options:
   Pass standard IDE options, files, or folders to launch Antigravity IDE.
@@ -407,21 +409,78 @@ case "${1:-}" in
         ;;
 esac
 
+kill_stale_antigravity_processes() {
+    local target_pattern="${1:-antigravity}"
+    local uid
+    uid=$(id -u)
+
+    # Build ancestor chain so this launcher never kills itself or its parent shell/desktop
+    local ancestors=" $$ "
+    local cur="$$"
+    local hops=0
+    while [ -n "$cur" ] && [ "$cur" != "0" ] && [ "$cur" != "1" ] && [ "$hops" -lt 32 ]; do
+        local parent
+        parent=$(ps -o ppid= -p "$cur" 2>/dev/null | tr -d ' ' || true)
+        if [ -z "$parent" ] || [[ "$ancestors" == *" $parent "* ]]; then
+            break
+        fi
+        ancestors="${ancestors}${parent} "
+        cur="$parent"
+        hops=$((hops + 1))
+    done
+
+    local killed_any=false
+    local pid
+    for pid in $(pgrep -u "$uid" -fi "$target_pattern" 2>/dev/null || true); do
+        if [[ "$ancestors" == *" $pid "* ]]; then
+            continue
+        fi
+        if kill -9 "$pid" 2>/dev/null; then
+            killed_any=true
+        fi
+    done
+
+    if [ "$killed_any" = true ]; then
+        sleep 0.3
+    fi
+}
+
 # ------------------------------------------------------------------------------
 # Launch Installed IDE Payload
 # ------------------------------------------------------------------------------
+skip_kill=false
+launch_args=()
+for arg in "$@"; do
+    case "$arg" in
+        --no-kill)
+            skip_kill=true
+            ;;
+        --new-window)
+            skip_kill=true
+            launch_args+=("$arg")
+            ;;
+        *)
+            launch_args+=("$arg")
+            ;;
+    esac
+done
+
+if [ "$skip_kill" = false ]; then
+    kill_stale_antigravity_processes "antigravity"
+fi
+
 # 1. System payload
 if [ -x "/usr/share/antigravity-ide/bin/antigravity-ide" ]; then
-    exec "/usr/share/antigravity-ide/bin/antigravity-ide" "$@"
+    exec "/usr/share/antigravity-ide/bin/antigravity-ide" "${launch_args[@]}"
 elif [ -x "/usr/share/antigravity-ide/antigravity-ide" ]; then
-    exec "/usr/share/antigravity-ide/antigravity-ide" "$@"
+    exec "/usr/share/antigravity-ide/antigravity-ide" "${launch_args[@]}"
 fi
 
 # 2. User-local payload
 if [ -x "$HOME/.local/share/antigravity-ide/bin/antigravity-ide" ]; then
-    exec "$HOME/.local/share/antigravity-ide/bin/antigravity-ide" "$@"
+    exec "$HOME/.local/share/antigravity-ide/bin/antigravity-ide" "${launch_args[@]}"
 elif [ -x "$HOME/.local/share/antigravity-ide/antigravity-ide" ]; then
-    exec "$HOME/.local/share/antigravity-ide/antigravity-ide" "$@"
+    exec "$HOME/.local/share/antigravity-ide/antigravity-ide" "${launch_args[@]}"
 fi
 
 # 3. Fallback: First-run payload deployment
@@ -432,9 +491,9 @@ echo "Payload not found in system or user paths. Initializing payload..."
 do_update
 target_dir=$(resolve_target_dir)
 if [ -x "$target_dir/bin/antigravity-ide" ]; then
-    exec "$target_dir/bin/antigravity-ide" "$@"
+    exec "$target_dir/bin/antigravity-ide" "${launch_args[@]}"
 elif [ -x "$target_dir/antigravity-ide" ]; then
-    exec "$target_dir/antigravity-ide" "$@"
+    exec "$target_dir/antigravity-ide" "${launch_args[@]}"
 else
     echo "❌ Error: Failed to find executable binary after initialization." >&2
     exit 1
